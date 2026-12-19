@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Màn hình lập đơn - N08 - DN27 (Chủ đề 7)</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 24px; background: #f8fafc; color: #0f172a; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; max-width: 900px; margin: auto; box-shadow: 0 2px 6px rgba(0,0,0,.04); }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  label { font-weight: 600; font-size: 13px; display: block; margin-bottom: 4px; }
+  input, select { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; }
+  button { margin-top: 16px; padding: 10px 18px; background: #2563eb; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-weight: 700; font-size: 12px; }
+  .DUYET { background: #dcfce7; color: #166534; }
+  .CANH_BAO { background: #fef9c3; color: #854d0e; }
+  .CHAN { background: #fee2e2; color: #991b1b; }
+  table { width: 100%; border-collapse: collapse; margin-top: 14px; }
+  th, td { border: 1px solid #e2e8f0; padding: 8px 10px; text-align: left; font-size: 13px; }
+  th { background: #f1f5f9; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h2>Màn hình lập đơn &amp; kiểm soát tự động — DN27 (Đợt 7)</h2>
+  <p style="color:#475569;font-size:13px;">Dùng công nợ từ <code>TC_CongNoPhaiThu</code> và tồn khả dụng giả định (do thiếu file <code>TC_TonKhoDauKy/PhieuKho</code>).</p>
+  <div class="grid">
+    <div><label>Khách hàng</label><select id="kh" onchange="syncDefaults()"></select></div>
+    <div><label>Sản phẩm</label><select id="sp" onchange="syncDefaults()"></select></div>
+    <div><label>Số lượng đặt</label><input id="sl" type="number" value="10" min="1"></div>
+    <div><label>Đơn giá nhập (VNĐ)</label><input id="gia" type="number" value="108000"></div>
+    <div><label>Chiết khấu (%)</label><input id="ck" type="number" value="2" step="0.5"></div>
+    <div><label>Giá trị đơn dự kiến (VNĐ)</label><input id="gt" type="number" value="1080000"></div>
+  </div>
+  <button onclick="evaluateOrder()">Kiểm tra &amp; lập đơn</button>
+  <div id="out" style="margin-top:16px;"></div>
+</div>
+<script>
+const DATA = {"customers": [{"MaKH": "KH001", "TenKH": "Công ty TNHH Ngọc Lan", "LoaiKH": "Đại lý", "HanMucCongNo": 200000000}, {"MaKH": "KH002", "TenKH": "Siêu thị mini Nam Phong", "LoaiKH": "Đại lý", "HanMucCongNo": 50000000}, {"MaKH": "KH003", "TenKH": "Công ty TNHH Đông Á", "LoaiKH": "Doanh nghiệp", "HanMucCongNo": 80000000}, {"MaKH": "KH004", "TenKH": "Siêu thị mini Nam Phong", "LoaiKH": "Đại lý", "HanMucCongNo": 50000000}, {"MaKH": "KH005", "TenKH": "Hoàng Khánh Hoa", "LoaiKH": "Cá nhân", "HanMucCongNo": 0}, {"MaKH": "KH006", "TenKH": "Cửa hàng Hải Đăng", "LoaiKH": "Đại lý", "HanMucCongNo": 200000000}, {"MaKH": "KH007", "TenKH": "Đại lý Hợp Lực", "LoaiKH": "Doanh nghiệp", "HanMucCongNo": 50000000}, {"MaKH": "KH008", "TenKH": "Công ty CP Hoàng Gia", "LoaiKH": "Đại lý", "HanMucCongNo": 30000000}, {"MaKH": "KH009", "TenKH": "Đại lý An Khang", "LoaiKH": "Đại lý", "HanMucCongNo": 50000000}, {"MaKH": "KH010", "TenKH": "Nhà phân phối Sao Mai", "LoaiKH": "Doanh nghiệp", "HanMucCongNo": 200000000}, {"MaKH": "KH011", "TenKH": "Công ty CP Hòa Bình", "LoaiKH": "Đại lý", "HanMucCongNo": 50000000}, {"MaKH": "KH012", "TenKH": "Siêu thị mini Cát Tường", "LoaiKH": "Đại lý", "HanMucCongNo": 50000000}, {"MaKH": "KH013", "TenKH": "Phan Phương Trang", "LoaiKH": "Cá nhân", "HanMucCongNo": 0}, {"MaKH": "KH014", "TenKH": "Cửa hàng Kim Ngân", "LoaiKH": "Doanh nghiệp", "HanMucCongNo": 120000000}, {"MaKH": "KH015", "TenKH": "Công ty TNHH Tân Tiến", "LoaiKH": "Doanh nghiệp", "HanMucCongNo": 80000000}, {"MaKH": "KH016", "TenKH": "Hộ kinh doanh Tiến Đạt", "LoaiKH": "Đại lý", "HanMucCongNo": 200000000}, {"MaKH": "KH017", "TenKH": "Phan Mai Hà", "LoaiKH": "Cá nhân", "HanMucCongNo": 0}, {"MaKH": "KH018", "TenKH": "Công ty TNHH Việt Hưng", "LoaiKH": "Doanh nghiệp", "HanMucCongNo": 80000000}, {"MaKH": "KH019", "TenKH": "Hộ kinh doanh Sao Mai", "LoaiKH": "Doanh nghiệp", "HanMucCongNo": 50000000}, {"MaKH": "KH020", "TenKH": "Hộ kinh doanh Phương Nam", "LoaiKH": "Đại lý", "HanMucCongNo": 80000000}, {"MaKH": "KH021", "TenKH": "Phan Thu Chi", "LoaiKH": "Cá nhân", "HanMucCongNo": 0}, {"MaKH": "KH022", "TenKH": "Đại lý Hoàng Gia", "LoaiKH": "Đại lý", "HanMucCongNo": 200000000}, {"MaKH": "KH023", "TenKH": "Cửa hàng Đông Á", "LoaiKH": "Đại lý", "HanMucCongNo": 30000000}, {"MaKH": "KH024", "TenKH": "Trịnh Hồng Nhung", "LoaiKH": "Cá nhân", "HanMucCongNo": 0}, {"MaKH": "KH025", "TenKH": "Đại lý An Khang", "LoaiKH": "Đại lý", "HanMucCongNo": 80000000}, {"MaKH": "KH026", "TenKH": "Phan Thanh Chi", "LoaiKH": "Cá nhân", "HanMucCongNo": 0}, {"MaKH": "KH027", "TenKH": "Hộ kinh doanh Phú Gia", "LoaiKH": "Đại lý", "HanMucCongNo": 50000000}, {"MaKH": "KH028", "TenKH": "Công ty TNHH Đại Lộc", "LoaiKH": "Doanh nghiệp", "HanMucCongNo": 50000000}, {"MaKH": "KH029", "TenKH": "Đỗ Tuấn Phúc", "LoaiKH": "Cá nhân", "HanMucCongNo": 0}, {"MaKH": "KH030", "TenKH": "Hộ kinh doanh Tiến Đạt", "LoaiKH": "Đại lý", "HanMucCongNo": 80000000}, {"MaKH": "KH031", "TenKH": "Lý Minh Khoa", "LoaiKH": "Cá nhân", "HanMucCongNo": 0}, {"MaKH": "KH032", "TenKH": "Ngô Hữu Quân", "LoaiKH": "Cá nhân", "HanMucCongNo": 0}, {"MaKH": "KH033", "TenKH": "Vũ Hồng Linh", "LoaiKH": "Cá nhân", "HanMucCongNo": 0}, {"MaKH": "KH034", "TenKH": "Công ty TNHH Bảo An", "LoaiKH": "Doanh nghiệp", "HanMucCongNo": 200000000}, {"MaKH": "KH035", "TenKH": "Lê Hải Đạt", "LoaiKH": "Cá nhân", "HanMucCongNo": 0}, {"MaKH": "KH036", "TenKH": "Siêu thị mini Thịnh Vượng", "LoaiKH": "Doanh nghiệp", "HanMucCongNo": 200000000}, {"MaKH": "KH037", "TenKH": "Công ty CP Cát Tường", "LoaiKH": "Đại lý", "HanMucCongNo": 50000000}, {"MaKH": "KH038", "TenKH": "Hộ kinh doanh Việt Hưng", "LoaiKH": "Doanh nghiệp", "HanMucCongNo": 50000000}, {"MaKH": "KH039", "TenKH": "Đỗ Gia Long", "LoaiKH": "Cá nhân", "HanMucCongNo": 0}, {"MaKH": "KH040", "TenKH": "Vũ Khánh Ngân", "LoaiKH": "Cá nhân", "HanMucCongNo": 0}, {"MaKH": "KH041", "TenKH": "Phan Gia Tùng", "LoaiKH": "Cá nhân", "HanMucCongNo": 0}, {"MaKH": "KH042", "TenKH": "Bùi Quốc Sơn", "LoaiKH": "Cá nhân", "HanMucCongNo": 0}, {"MaKH": "KH043", "TenKH": "Siêu thị mini Hồng Phúc", "LoaiKH": "Đại lý", "HanMucCongNo": 50000000}, {"MaKH": "KH044", "TenKH": "Lý Thanh Hà", "LoaiKH": "Cá nhân", "HanMucCongNo": 0}, {"MaKH": "KH045", "TenKH": "Đại lý Tiến Đạt", "LoaiKH": "Doanh nghiệp", "HanMucCongNo": 5000000}, {"MaKH": "KH046", "TenKH": "Nhà phân phối Lộc Phát", "LoaiKH": "Đại lý", "HanMucCongNo": 30000000}, {"MaKH": "KH047", "TenKH": "Nhà phân phối Nam Phong", "LoaiKH": "Đại lý", "HanMucCongNo": 50000000}, {"MaKH": "KH048", "TenKH": "Công ty TNHH Phương Nam", "LoaiKH": "Doanh nghiệp", "HanMucCongNo": 200000000}, {"MaKH": "KH049", "TenKH": "Đinh Phương Oanh", "LoaiKH": "Cá nhân", "HanMucCongNo": 0}, {"MaKH": "KH050", "TenKH": "Hoàng Ngọc Vy", "LoaiKH": "Cá nhân", "HanMucCongNo": 0}, {"MaKH": "KH051", "TenKH": "Hộ kinh doanh Tiến Đạt", "LoaiKH": "Đại lý", "HanMucCongNo": 80000000}, {"MaKH": "KH052", "TenKH": "Nhà phân phối Nam Phong", "LoaiKH": "Đại lý", "HanMucCongNo": 120000000}, {"MaKH": "KH053", "TenKH": "Trần Tuấn Long", "LoaiKH": "Cá nhân", "HanMucCongNo": 0}, {"MaKH": "KH054", "TenKH": "Nhà phân phối Tâm Đức", "LoaiKH": "Doanh nghiệp", "HanMucCongNo": 200000000}, {"MaKH": "KH055", "TenKH": "Hoàng Văn Nam", "LoaiKH": "Cá nhân", "HanMucCongNo": 0}, {"MaKH": "KH056", "TenKH": "Cửa hàng Nhật Minh", "LoaiKH": "Đại lý", "HanMucCongNo": 200000000}, {"MaKH": "KH057", "TenKH": "Công ty TNHH Tân Tiến", "LoaiKH": "Đại lý", "HanMucCongNo": 120000000}, {"MaKH": "KH058", "TenKH": "Ngô Hữu Kiên", "LoaiKH": "Cá nhân", "HanMucCongNo": 0}, {"MaKH": "KH059", "TenKH": "Nhà phân phối Phương Nam", "LoaiKH": "Đại lý", "HanMucCongNo": 200000000}, {"MaKH": "KH060", "TenKH": "Siêu thị mini Trường Sinh", "LoaiKH": "Đại lý", "HanMucCongNo": 80000000}, {"MaKH": "KH061", "TenKH": "Công ty CP Đông Á", "LoaiKH": "Doanh nghiệp", "HanMucCongNo": 5000000}, {"MaKH": "KH062", "TenKH": "Nhà phân phối Phương Nam", "LoaiKH": "Doanh nghiệp", "HanMucCongNo": 200000000}, {"MaKH": "KH063", "TenKH": "Phan Hồng Yến", "LoaiKH": "Cá nhân", "HanMucCongNo": 0}, {"MaKH": "KH064", "TenKH": "Trần Hải Hiếu", "LoaiKH": "Cá nhân", "HanMucCongNo": 0}, {"MaKH": "KH065", "TenKH": "Hộ kinh doanh Kim Ngân", "LoaiKH": "Đại lý", "HanMucCongNo": 200000000}], "prices": [{"MaHang": "TP01", "LoaiKH": "Đại lý", "GiaBan": 108000}, {"MaHang": "TP01", "LoaiKH": "Doanh nghiệp", "GiaBan": 114000}, {"MaHang": "TP01", "LoaiKH": "Cá nhân", "GiaBan": 120000}, {"MaHang": "TP02", "LoaiKH": "Đại lý", "GiaBan": 127400}, {"MaHang": "TP02", "LoaiKH": "Doanh nghiệp", "GiaBan": 134500}, {"MaHang": "TP02", "LoaiKH": "Cá nhân", "GiaBan": 141600}, {"MaHang": "TP03", "LoaiKH": "Đại lý", "GiaBan": 315000}, {"MaHang": "TP03", "LoaiKH": "Doanh nghiệp", "GiaBan": 332500}, {"MaHang": "TP03", "LoaiKH": "Cá nhân", "GiaBan": 350000}, {"MaHang": "TP04", "LoaiKH": "Đại lý", "GiaBan": 371700}, {"MaHang": "TP04", "LoaiKH": "Doanh nghiệp", "GiaBan": 392400}, {"MaHang": "TP04", "LoaiKH": "Cá nhân", "GiaBan": 413000}, {"MaHang": "TP05", "LoaiKH": "Đại lý", "GiaBan": 40500}, {"MaHang": "TP05", "LoaiKH": "Doanh nghiệp", "GiaBan": 42800}, {"MaHang": "TP05", "LoaiKH": "Cá nhân", "GiaBan": 45000}, {"MaHang": "TP06", "LoaiKH": "Đại lý", "GiaBan": 47800}, {"MaHang": "TP06", "LoaiKH": "Doanh nghiệp", "GiaBan": 50400}, {"MaHang": "TP06", "LoaiKH": "Cá nhân", "GiaBan": 53100}, {"MaHang": "TP07", "LoaiKH": "Đại lý", "GiaBan": 85500}, {"MaHang": "TP07", "LoaiKH": "Doanh nghiệp", "GiaBan": 90200}, {"MaHang": "TP07", "LoaiKH": "Cá nhân", "GiaBan": 95000}, {"MaHang": "TP08", "LoaiKH": "Đại lý", "GiaBan": 100900}, {"MaHang": "TP08", "LoaiKH": "Doanh nghiệp", "GiaBan": 106500}, {"MaHang": "TP08", "LoaiKH": "Cá nhân", "GiaBan": 112100}, {"MaHang": "TP09", "LoaiKH": "Đại lý", "GiaBan": 58500}, {"MaHang": "TP09", "LoaiKH": "Doanh nghiệp", "GiaBan": 61800}, {"MaHang": "TP09", "LoaiKH": "Cá nhân", "GiaBan": 65000}, {"MaHang": "TP10", "LoaiKH": "Đại lý", "GiaBan": 69000}, {"MaHang": "TP10", "LoaiKH": "Doanh nghiệp", "GiaBan": 72900}, {"MaHang": "TP10", "LoaiKH": "Cá nhân", "GiaBan": 76700}], "policies": [{"LoaiKH": "Đại lý", "ChietKhauToiDaPct": 5, "GhiChu": "Quy định nội bộ giả định"}, {"LoaiKH": "Doanh nghiệp", "ChietKhauToiDaPct": 5, "GhiChu": "Quy định nội bộ giả định"}, {"LoaiKH": "Cá nhân", "ChietKhauToiDaPct": 3, "GhiChu": "Quy định nội bộ giả định"}], "debts": {"KH001": 33302929, "KH002": 127331380, "KH003": 33540615, "KH004": 63688852, "KH005": 3794460, "KH006": 5765130, "KH007": 0, "KH008": 36985355, "KH009": 27945625, "KH010": 138585339, "KH011": 37190345, "KH012": 9620562, "KH013": 679310, "KH014": 41500255, "KH015": 0, "KH016": 46315102, "KH017": 0, "KH018": 54445067, "KH019": 0, "KH020": 37191951, "KH021": 3217500, "KH022": 0, "KH023": 185370761, "KH024": 6124500, "KH025": 3690330, "KH026": 24784465, "KH027": 14286030, "KH028": 28821320, "KH029": 18038640, "KH030": 27788673, "KH031": 13773980, "KH032": 7787000, "KH033": 1757610, "KH034": 36910720, "KH035": 2013876, "KH036": 0, "KH037": 16552800, "KH038": 29372420, "KH039": 0, "KH040": 3657980, "KH041": 0, "KH042": 5373720, "KH043": 69123640, "KH044": 4205520, "KH045": 1183796234, "KH046": 16498350, "KH047": 0, "KH048": 52875900, "KH049": 5092890, "KH050": 1977114, "KH051": 113416194, "KH053": 7920140, "KH054": 77893281, "KH055": 16170490, "KH056": 18277182, "KH057": 133948144, "KH058": 17242469, "KH059": 47409611, "KH060": 0, "KH061": 544842543, "KH062": 28739340, "KH063": 11919380, "KH064": 7332770, "KH065": 65409155}, "stock": {"TP01": 200, "TP02": 200, "TP03": 200, "TP04": 200, "TP05": 200, "TP06": 200, "TP07": 200, "TP08": 200, "TP09": 200, "TP10": 200}};
+const khSel = document.getElementById('kh');
+const spSel = document.getElementById('sp');
+DATA.customers.forEach(c => {
+  const o = document.createElement('option');
+  o.value = c.MaKH; o.textContent = `${c.MaKH} - ${c.TenKH} (${c.LoaiKH})`;
+  khSel.appendChild(o);
+});
+const products = [...new Set(DATA.prices.map(p => p.MaHang))];
+products.forEach(m => {
+  const o = document.createElement('option');
+  o.value = m; o.textContent = m;
+  spSel.appendChild(o);
+});
+function syncDefaults() {
+  const kh = DATA.customers.find(x => x.MaKH === khSel.value);
+  const sp = spSel.value;
+  const p = DATA.prices.find(x => x.MaHang === sp && x.LoaiKH === kh.LoaiKH);
+  if (p) document.getElementById('gia').value = p.GiaBan;
+  const sl = Number(document.getElementById('sl').value || 0);
+  const ck = Number(document.getElementById('ck').value || 0);
+  document.getElementById('gt').value = Math.round(sl * (p ? p.GiaBan : 0) * (1 - ck/100) * 1.1);
+}
+function evaluateOrder() {
+  const kh = DATA.customers.find(x => x.MaKH === khSel.value);
+  const sp = spSel.value;
+  const sl = Number(document.getElementById('sl').value);
+  const gia = Number(document.getElementById('gia').value);
+  const ck = Number(document.getElementById('ck').value);
+  const gt = Number(document.getElementById('gt').value);
+  const p = DATA.prices.find(x => x.MaHang === sp && x.LoaiKH === kh.LoaiKH);
+  const pol = DATA.policies.find(x => x.LoaiKH === kh.LoaiKH) || {ChietKhauToiDaPct: 0};
+  const ton = DATA.stock[sp] ?? 0;
+  const noHT = DATA.debts[kh.MaKH] ?? 0;
+  const hanMuc = kh.HanMucCongNo ?? 0;
+  const rules = [];
+  if (!p || gia !== p.GiaBan) rules.push(['Giá đúng bảng', 'CHAN', `Đơn giá ${gia.toLocaleString()} ≠ bảng giá ${(p?p.GiaBan:0).toLocaleString()}`]);
+  else rules.push(['Giá đúng bảng', 'DUYET', 'Khớp bảng giá']);
+  if (ck > pol.ChietKhauToiDaPct + 2) rules.push(['Chiết khấu', 'CHAN', `CK ${ck}% vượt xa tối đa ${pol.ChietKhauToiDaPct}%`]);
+  else if (ck > pol.ChietKhauToiDaPct) rules.push(['Chiết khấu', 'CANH_BAO', `CK ${ck}% vượt tối đa ${pol.ChietKhauToiDaPct}%`]);
+  else rules.push(['Chiết khấu', 'DUYET', `CK ${ck}% trong hạn mức ${pol.ChietKhauToiDaPct}%`]);
+  if (sl > ton) rules.push(['Đủ tồn', 'CHAN', `SL đặt ${sl} > tồn khả dụng ${ton}`]);
+  else if (sl > ton * 0.8) rules.push(['Đủ tồn', 'CANH_BAO', `SL đặt ${sl} gần hết tồn (${ton})`]);
+  else rules.push(['Đủ tồn', 'DUYET', `Đủ tồn (${ton})`]);
+  const duNoMoi = noHT + gt;
+  if (hanMuc > 0 && duNoMoi > hanMuc * 1.1) rules.push(['Công nợ', 'CHAN', `Dư nợ mới ${duNoMoi.toLocaleString()} > hạn mức ${hanMuc.toLocaleString()}`]);
+  else if (hanMuc > 0 && duNoMoi > hanMuc) rules.push(['Công nợ', 'CANH_BAO', `Dư nợ mới ${duNoMoi.toLocaleString()} vượt nhẹ hạn mức`]);
+  else rules.push(['Công nợ', 'DUYET', `Trong hạn mức (${duNoMoi.toLocaleString()} / ${hanMuc.toLocaleString()})`]);
+  const finalStatus = rules.some(r=>r[1]==='CHAN') ? 'CHAN' : (rules.some(r=>r[1]==='CANH_BAO') ? 'CANH_BAO' : 'DUYET');
+  document.getElementById('out').innerHTML = `
+    <div>Kết luận: <span class="badge ${finalStatus}">${finalStatus}</span> | Tồn kho: <b>${ton}</b> | Công nợ hiện tại: <b>${noHT.toLocaleString()} đ</b></div>
+    <table><thead><tr><th>Luật</th><th>Kết quả</th><th>Lý do</th></tr></thead><tbody>` +
+    rules.map(r => `<tr><td>${r[0]}</td><td><span class="badge ${r[1]}">${r[1]}</span></td><td>${r[2]}</td></tr>`).join('') +
+    `</tbody></table>`;
+}
+syncDefaults();
+</script>
+</body>
+</html>
